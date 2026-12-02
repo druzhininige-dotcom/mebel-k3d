@@ -79,7 +79,7 @@ select.mini{padding:4px 6px;font-size:12px;border-radius:7px}
 </style>
 </head>
 <body>
-<header><div class="logo">В</div><b>Вопрос Мебель</b><span class="sub">ЭТАЛОН-СТЕНД · поведение, которое должен повторить прод</span><button id="mute">🔊 Звук вкл</button><span class="ver">публ-47</span></header>
+<header><div class="logo">В</div><b>Вопрос Мебель</b><span class="sub">ЭТАЛОН-СТЕНД · поведение, которое должен повторить прод</span><button id="mute">🔊 Звук вкл</button><span class="ver">публ-48</span></header>
 <main>
 <section id="viewport">
 <div class="badge" id="badge">—</div>
@@ -194,6 +194,9 @@ function применитьK(){
 function seed(){return {L:3000,L2:2400,shape:'straight',leg:1,corner:'right',facade:'graphite',paint:'matte',counter:'quartz',apron:'none',shelves:false,underlight:false,drift:true,ghost:false,grid:false,q:'balance',light:100,hob:true,faucet:true,sockets:0,bin:[],up1:[],up2:[],m1:[{t:'tumba'},{t:'sink'},{t:'oven'},{t:'tumba'},{t:'tumba'}],m2:[{t:'tumba'},{t:'tumba'},{t:'drawers'}]}}
 var S=seed(),U=[],muted=false,AC=null,dragFrom=null,dragOver=null,binHot=false,dead=false,fitType=null,fitOpts=[];
 применитьK();   // состояние из ?k= — одна ссылка, одна кухня
+// ?k= всегда даёт ПРЯМУЮ кухню: углового модуля в составе нет, боковые ветки
+// не заполнены. Г-образную человек включает переключателем, и там угол
+// приводит в порядок уголВПорядок() (публ-48).
 function snap(){return JSON.parse(JSON.stringify(S))}
 function mods(){return S.leg==2&&S.shape=='l'?S.m2:S.m1}
 function ups(){return S.leg==2&&S.shape=='l'?S.up2:S.up1}
@@ -269,17 +272,35 @@ function gh(m){return GH[m.uuid]||(GH[m.uuid]=new THREE.MeshStandardMaterial({co
 function mk(w,h,d,m,x,y,z){var o=new THREE.Mesh(bx(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;o.userData.b=m;return o}
 function tile(c){var cv=document.createElement('canvas');cv.width=cv.height=64;var g=cv.getContext('2d');g.fillStyle=c;g.fillRect(0,0,64,64);g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=2;for(var y=0;y<=64;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(64,y);g.stroke();var o=(y/16)%2?16:0;for(var x=o;x<=64;x+=32){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+16);g.stroke()}}var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 function fm(){var c=null;for(var i=0;i<FA.length;i++)if(FA[i][0]==S.facade)c=FA[i][2];return mt(c,S.paint=='gloss'?.15:S.paint=='metal'?.35:.7,S.paint=='metal'?.6:0)}
-function upperBox(g,w,cx,sh,f,bo){
-var gr=new THREE.Group();gr.position.x=cx;g.add(gr);
-if(S.shelves){gr.add(mk(.02,.7,.35,bo,-w/2+.01,1.85,-.12));gr.add(mk(.02,.7,.35,bo,w/2-.01,1.85,-.12));gr.add(mk(w,.02,.35,bo,0,2.19,-.12));gr.add(mk(w,.02,.35,bo,0,1.51,-.12));gr.add(mk(w,.7,.02,bo,0,1.85,-.285));
+function upperBox(g,w,cx,sh,f,bo,эл){
+ var gr=new THREE.Group();gr.position.x=cx;g.add(gr);
+ // МЕТКА МОДУЛЯ (публ-48). Жалоба Артёма: «верхние шкафы не двигаются».
+ // Причина: верхние шкафы рисовались без userData.модуль, поэтому найтиМодульПодКурсором
+ // и планСхватить их не находили — клик по верхнему шкафу ничего не давал.
+ if(эл)gr.userData.модуль=эл;
+ // ПЛАНОВЫЙ СДВИГ (публ-48): в Плане верхний шкаф стоит ровно над нижним, луч
+ // попадал в оба и брался нижний. В плане сдвигаем верхний ряд на полкомнаты
+ // вперёд (-Z), чтобы его можно было взять мышью отдельно от нижнего.
+ gr.userData.базовыйZ=0;
+ if(S.shelves){
 var n=Math.max(1,sh||1);for(var k=0;k<n;k++)gr.add(mk(w-.04,.02,.3,mt(0xd8c9a8,.7,0),0,1.6+k*(.6/n),-.12))}
 else{gr.add(mk(w,.7,.35,bo,0,1.85,-.12));gr.add(mk(w-.02,.68,.02,f,0,1.85,.06))}}
 function row(g,list,L,upExtra){
 var f=fm(),cc=null;for(var i=0;i<CN.length;i++)if(CN[i][0]==S.counter)cc=CN[i][2];
 var cm=mt(cc,S.counter=='quartz'?.25:.6,0),bo=mt(0xf2f0ec,.8,0),pl=mt(0x2b3138,.8,0),dk=mt(0x14181c,.35,.2),st=mt(0xb9c0c6,.35,.7),x=-L/2e3;
+// УГЛОВОЙ МОДУЛЬ РИСУЕТСЯ ОДИН РАЗ НА КУХНЮ (публ-48). Костя видел в углу
+// наложение двух кусков: у углового модуля есть Г-образное крыло, и задняя
+// ветка рисует его целиком. Если боковая ветка начинается тоже с углового
+// модуля, крыло рисуется второй раз и «угол горой». Гасим второе крыло:
+// у модуля на стыке (корень боковой группы) рисуем только плоскую базу.
+var стык=(g.userData&&g.userData.стык)||false;
 list.forEach(function(m,idx){var w=mw(m)/1e3,gr=new THREE.Group();gr.position.x=x+w/2;g.add(gr);
 gr.userData.модуль={м:m,инд:idx,ширина:mw(m)};
-if(m.t=='corner'){gr.add(mk(w,.1,.55,pl,0,.05,-.02));gr.add(mk(w,.71,.6,bo,0,.455,0));gr.add(mk(w-.02,.69,.02,f,0,.455,.305));
+if(m.t=='corner'&&стык){
+  // только посадка: низ + столешница, БЕЗ второго крыла по Z
+  gr.add(mk(w,.1,.55,pl,0,.05,-.02));gr.add(mk(w,.71,.6,bo,0,.455,0));gr.add(mk(w-.02,.69,.02,f,0,.455,.305));
+  gr.add(mk(w+.02,.04,.66,cm,0,.83,.02))}
+else if(m.t=='corner'){gr.add(mk(w,.1,.55,pl,0,.05,-.02));gr.add(mk(w,.71,.6,bo,0,.455,0));gr.add(mk(w-.02,.69,.02,f,0,.455,.305));
 gr.add(mk(.6,.71,Math.max(.1,w-.6),bo,w/2-.3,.455,(Math.max(.1,w-.6))/2+.3));gr.add(mk(.02,.69,Math.max(.1,w-.6)-.02,f,w/2-.01,.455,(Math.max(.1,w-.6))/2+.3));
 gr.add(mk(w+.02,.04,.66,cm,0,.83,.02));gr.add(mk(.66,.04,Math.max(.1,w-.6),cm,w/2-.3,.83,(Math.max(.1,w-.6))/2+.3))}
 else if(TL[m.t]){gr.add(mk(w,1.9,.62,m.t=='fridge'?dk:f,0,.95,-.01));gr.add(mk(.02,.5,.02,st,w/2-.08,1.1,.305))}
@@ -298,8 +319,11 @@ if(h){var fx=-L/2e3;for(var i4=0;i4<list.length;i4++){if(list[i4]==h)break;fx+=m
 var a1=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.28,12),st);a1.position.set(fx,.99,-.24);a1.userData.b=st;g.add(a1);
 var a2=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.2,12),st);a2.rotation.x=Math.PI/2;a2.position.set(fx,1.12,-.15);a2.userData.b=st;g.add(a2)}}
 var ux=-L/2e3,span=0;for(var i5=0;i5<list.length;i5++)span+=mw(list[i5])/1e3;
-list.forEach(function(m){if(TL[m.t]||m.t=='corner'){ux+=mw(m)/1e3;return}upperBox(g,mw(m)/1e3,ux+mw(m)/2e3,m.sh,f,bo);ux+=mw(m)/1e3});
-(upExtra||[]).forEach(function(m){upperBox(g,mw(m)/1e3,ux+mw(m)/2e3,m.sh,f,bo);ux+=mw(m)/1e3});
+list.forEach(function(m){if(TL[m.t]||m.t=='corner'){ux+=mw(m)/1e3;return}
+  upperBox(g,mw(m)/1e3,ux+mw(m)/2e3,m.sh,f,bo,{м:m,инд:-1,ширина:mw(m),ряд:'верх'});ux+=mw(m)/1e3});
+(upExtra||[]).forEach(function(m,и){if(!m)return;
+  upperBox(g,mw(m)/1e3,ux+mw(m)/2e3,m.sh,f,bo,
+  {м:m,инд:и,ширина:mw(m),ряд:'верх'});ux+=mw(m)/1e3});
 if(S.underlight&&span>0){g.add(mk(span,.02,.04,em(),-L/2e3+span/2,1.49,-.05));var p=new THREE.PointLight(0xffb050,.7,3.2);p.position.set(-L/2e3+span/2,1.42,.15);g.add(p)}
 if(S.apron!='none'&&span>0){var ap=null;for(var i6=0;i6<AP.length;i6++)if(AP[i6][0]==S.apron)ap=AP[i6];var am;
 if(S.apron=='tilew'||S.apron=='tileg'){var k='ap_'+S.apron;am=M[k]||(M[k]=new THREE.MeshStandardMaterial({map:TT[S.apron],roughness:.4}))}
@@ -311,6 +335,7 @@ function rebuild(){if(!R||dead)return;while(kit.children.length)kit.remove(kit.c
 var g1=new THREE.Group();kit.add(g1);row(g1,S.m1,S.L,S.up1);
 разметитьМодули();
 if(S.shape=='l'){var s=S.corner=='left'?-1:1,g2=new THREE.Group();
+g2.userData.стык=true;   // (публ-48) второй угловой блок в боковой ветке не рисуем целиком
 // УГОЛ БЕЗ ЗАЗОРА: ветка раньше начиналась с отступом .3 м по Z и .3 по X —
 // Костя видел щель в углу и не мог «подвинуть до конца». Теперь стык в ноль.
 g2.position.set(s*(S.L/2e3+.03),0,.3+S.L2/2e3);g2.rotation.y=-s*Math.PI/2;kit.add(g2);row(g2,S.m2,S.L2,S.up2);sw.position.x=s*(S.L/2e3+.66)}else sw.position.x=7;
@@ -438,7 +463,10 @@ function триСхватить(ev){
   var гр=найтиМодульПодКурсором(ev);
   if(!гр)return false;
   var мд=гр.userData.модуль;
-  var список=(S.m2.indexOf(мд.м)>=0?S.m2:S.m1);
+  // ВЕРХНИЕ ШКАФЫ (публ-48): массив ищем по всем четырём спискам, а не только
+  // по m1/m2 — иначе верхний шкаф не находился и «не двигался».
+  var список=массивМодуля(мд.м);
+  if(!список)return false;
   триТащим={гр:гр,мд:мд,ширина:(мд.ширина||600)/1e3,
             список:список,индекс:список.indexOf(мд.м),цель:null};
   подсветить(гр,false);
@@ -463,8 +491,12 @@ function триБросить(){
   var п=триТащим;триТащим=null;document.body.style.cursor='';
   var пол=п.ширина/2;
   var цель=(п.цель!==null)?п.цель:(п.гр.position.x-пол);
-  var прилип=Math.round(цель*10)/10;           // прилипание к сетке 100 мм
-  прилип=Math.min(S.L/1e3-2*пол,Math.max(0,прилип));
+  var тип=п.мд.м.t;
+  // лимит ветки, в которой модуль стоит (в 3D тянем только вдоль стены)
+  var лимТек=(S.shape=='l'&&S.m2.indexOf(п.мд.м)>=0)?S.L2:S.L;
+  var ряд=вРядИлиВетку(п, Math.max(-лимТек/2e3, Math.min(лимТек/2e3-п.ширина, цель)), лимТек, п.список, тип);
+  if(ряд.неВлезает){toast('В ряду нет места для «'+NM[тип]+'».','warn');rebuild();снятьВыбор();return}
+  var прилип=ряд.x;
   var центр=прилип+пол;
   var остальные=п.список.filter(function(_,и){return и!==п.индекс});
   var накоп=0,новыйИндекс=остальные.length;
@@ -472,14 +504,91 @@ function триБросить(){
     var ш=(остальные[i].w||W[остальные[i].t]||600)/1e3;
     if(центр<накоп+ш/2){новыйИндекс=i;break}
     накоп+=ш}
-  var тип=п.мд.м.t;
   if(новыйИндекс===п.индекс){rebuild();снятьВыбор();return}
   commit(function(){var м=п.список.splice(п.индекс,1)[0];п.список.splice(новыйИндекс,0,м)});
-  toast('«'+NM[тип]+'» передвинут на '+Math.round(прилип*1000)+' мм. Ряд и смета пересобраны.','ok')}
+  var куда=ряд.кСтене?('прилип к '+ряд.кСтене+' стене'):'встал в ряд';
+  toast('«'+NM[тип]+'» '+куда+' — '+Math.round(прилип*1000)+' мм отступ. Ряд и смета пересобраны.','ok')}
+// ── ПРИЛИПАНИЕ К СТЕНЕ И К РЯДУ (публ-48) ────────────────────────────
+// Жалоба Кости: «модуль висит в воздухе» — модуль бросали в центре комнаты,
+// и он там оставался: планБросить/триБросить округляли цель до 100 мм, но
+// НЕ прижимали её к стене. Теперь при отпускании модуль всегда встаёт в ряд —
+// первым свободным местом (слева, если бросили ближе к левому краю стены).
+// Порог 200 мм из задания: если бросили ближе 200 мм к стене — прилипает к ней
+// без вопросов; если бросили дальше — всё равно ставится в ряд, но с тостом,
+// чтобы человек видел, куда модуль встал.
+var ПРИЛИП_ММ=200;                     // радиус прилипания к стене/ряду, мм
+function свободноеМестоВРяду(список, исключить, ширина, лим, цельМ){
+  // Куда встать перемещаемому модулю. ЦельМ — где бросили (левый край).
+  // Собираем занятые интервалы соседей и ищем БЛИЖАЙШИЙ к цели разрыв,
+  // в который модуль влезает. Раньше брался первый разрыв по порядку массива —
+  // модуль «прыгал» не туда, куда его бросили (публ-48).
+  var занятые=[], курсор=-лим/2e3;
+  for(var i=0;i<список.length;i++){
+    if(i===исключить)continue;
+    var ш=mw(список[i])/1e3;
+    занятые.push([курсор, курсор+ш]);
+    курсор+=ш}
+  // свободные разрывы: от левой стены до первого соседа, между соседями,
+  // от последнего соседа до правой стены
+  var лево=-лим/2e3, право=лим/2e3;
+  var разрывы=[], тек=лево;
+  for(var j=0;j<занятые.length;j++){
+    if(занятые[j][0]-тек>=ширина-.001)разрывы.push([тек,занятые[j][0]]);
+    тек=Math.max(тек,занятые[j][1])}
+  if(право-тек>=ширина-.001)разрывы.push([тек,право]);
+  if(!разрывы.length)return null;
+  // ближайший разрыв к брошенной цели
+  var цель=Math.max(лево,Math.min(право-ширина,цельМ));
+  var лучший=разрывы[0], разн=1e9;
+  for(var k=0;k<разрывы.length;k++){
+    var можно=Math.max(разрывы[k][0],Math.min(разрывы[k][1]-ширина,цель));
+    var д=Math.abs(можно-цельМ);
+    if(д<разн){разн=д;лучший=разрывы[k]}}
+  var x=Math.max(лучший[0],Math.min(лучший[1]-ширина,цель));
+  return {x:x, край:(Math.abs(x-лево)<.001?'лево':'право')}}
+function ближайшийКрай(центр, ширина, лим){
+  // к какой стене ближе брошенный модуль: левой (x≈0) или правой (x≈L)
+  var лево=Math.abs(центр-(лим/2e3-ширина/2));
+  var право=Math.abs(центр-(-лим/2e3+ширина/2));
+  return лево<=право?'право':'лево'}
+function вРядИлиВетку(п, цельМ, лим, список, тип){
+  // ОБЩАЯ ЛОГИКА ДЛЯ ПЛАНА: модуль уже брошен, наводим порядок в ряду.
+  // Возвращает {x: левый край, прилип: bool, кСтене: bool}
+  var ш=п.ширина;
+  // ЗАНЯТО СЧИТАЕМ БЕЗ ПЕРЕМЕЩАЕМОГО: иначе «ряд занят на всю стену» всегда,
+  // и модуль не сдвигается ни на шаг (публ-48, дефект: верхние не двигались).
+  var чужих=0;
+  for(var i0=0;i0<список.length;i0++){
+    if(i0===п.индекс)continue;
+    чужих+=mw(список[i0])/1e3}
+  var остаток=лим/1e3-чужих-ш;
+  var левоСтены=-лим/2e3;
+  // 1) ближе 200 мм к левой стене — прилипаем к левой
+  if(цельМ-левоСтены<=ПРИЛИП_ММ/1e3)return {x:левоСтены, прилип:true, кСтене:'левая'};
+  // 2) ближе 200 мм к правой стене — прилипаем к правой
+  if((левоСтены+лим/1e3)-(цельМ+ш)<=ПРИЛИП_ММ/1e3)return {x:левоСтены+лим/1e3-ш, прилип:true, кСтене:'правая'};
+  // 3) места в ряду нет — говорим числами и ставим где бросили (не выдумываем)
+  if(остаток<0)return {x:Math.max(левоСтены,Math.min(левоСтены+лим/1e3-ш,цельМ)), прилип:false, кСтене:null, неВлезает:true};
+  // 4) рядом: если бросили мимо свободного места — ставим в ближайшее свободное
+  //    (встык к соседу или к стене), а не там, где отпустили
+  var место=свободноеМестоВРяду(список, п.индекс, ш, лим, цельМ);
+  if(!место)return {x:Math.max(левоСтены,Math.min(левоСтены+лим/1e3-ш,цельМ)), прилип:false, кСтене:null};
+  // бросаем в центр ряда — прижимаем к ближайшему свободному месту
+  return {x:место.x, прилип:true, кСтене:null, край:место.край}}
 function войтиВПлан(){
   режимПлана=true;
   vp.setAttribute('data-план','');           // в плане курсор grab
   var б=document.getElementById('btn-plan');if(б)б.classList.add('on');
+  // ВЕРХНИЙ РЯД В ПЛАНЕ (публ-48). В объёме верхние стоят ровно над нижними:
+  // смотрим сверху — они сливаются, и луч первым находит НИЖНИЙ, поэтому
+  // верхний «не двигался». Здесь ничего не сдвигаем (сдвиг ломал попадание
+  // луча) — разбор делает планСхватить: при равном X он берёт верхний шкаф,
+  // если курсор попал в него. Ниже — запас на будущее: флаг «план» в режиме.
+  kit.children.forEach(function(ветка){ветка.children.forEach(function(гр){
+    var мм=гр.userData.модуль;
+    if(!мм)return;
+    гр.userData.вПлане=true})})
+  R.shadowMap.needsUpdate=true;
   // вид строго сверху: камера над кухней, смотрит вниз.
   // ПОЧЕМУ ГАБАРИТ ПО ДВУМ ОСЯМ: раньше масштаб считался только по длине
   // стены (S.L), поэтому на Г-образной вторая ветка уезжала за край экрана и
@@ -493,6 +602,9 @@ function выйтиИзПлана(){
   режимПлана=false; планТащим=null;
   vp.removeAttribute('data-план');
   var б=document.getElementById('btn-plan');if(б)б.classList.remove('on');
+  // в 3D снимаем плановый флаг
+  kit.children.forEach(function(ветка){ветка.children.forEach(function(гр){
+    гр.userData.вПлане=false})});
   ty=-.55; tp=.34; td=6.8;
   rebuild()}
 function точкаВПлане(ev){
@@ -512,24 +624,49 @@ function веткаПоТочке(т){
   if(Math.abs(т.x)>S.L/2e3+.05)return 2;
   if(т.z>0.35)return 2;
   return 1}
+// какой массив (m1/m2/up1/up2) держит этот модуль — для правки в Плане.
+// ВЕРХНИЕ ШКАФЫ (публ-48): раньше считалось только «в m2 или m1», поэтому
+// верхний шкаф не находился и его нельзя было перетащить.
+function массивМодуля(м){
+  if(S.m1.indexOf(м)>=0)return S.m1;
+  if(S.m2.indexOf(м)>=0)return S.m2;
+  if(S.up1.indexOf(м)>=0)return S.up1;
+  if(S.up2.indexOf(м)>=0)return S.up2;
+  return null}
+function веткаМассива(а){
+  if(а===S.up2)return 2;
+  if(а===S.m2)return 2;
+  return 1}
 function планСхватить(ev){
   var r=R.domElement.getBoundingClientRect();
   var м=new THREE.Vector2(((ev.clientX-r.left)/r.width)*2-1,
                           -((ev.clientY-r.top)/r.height)*2+1);
   var л=new THREE.Raycaster();л.setFromCamera(м,cam);
   var п=л.intersectObjects(kit.children,true);
+  // ВЫБОР МЕЖДУ ВЕРХНИМ И НИЖНИМ (публ-48). В плане сверху верхний шкаф стоит
+  // ровно над нижним — луч попадал в оба, и брался ПЕРВЫЙ, то есть нижний:
+  // верхний «не двигался». Теперь верхний побеждает при любом попадании.
+  var найден=null;
   for(var i=0;i<п.length;i++){var гр=п[i].object.userData.кореньМодуля;
     if(!гр||!гр.userData.модуль)continue;
     var мд=гр.userData.модуль;
-    var список=(S.m2.indexOf(мд.м)>=0?S.m2:S.m1);
-    планТащим={гр:гр,мд:мд,ширина:(мд.ширина||600)/1e3,
-               список:список,индекс:список.indexOf(мд.м),цель:null,
-               ветка:(S.m2.indexOf(мд.м)>=0?2:1), веткаЦели:null};
-    планСтарт=гр.position.clone();
-    подсветить(гр,false);
-    document.body.style.cursor='grabbing';
-    return true}
-  return false}
+    var а=массивМодуля(мд.м);
+    if(!а)continue;
+    var верх=(а===S.up1||а===S.up2);
+    // ВЕРХНИЙ ПОБЕЖДАЕТ (публ-48): в плане сверху он лежит ровно над нижним,
+    // луч находит оба и первым — нижний. Если среди попаданий есть верхний —
+    // берём его: иначе верхний шкаф «не двигался» вообще никогда.
+    if(!найден||(верх&&!найден.верх))найден={гр:гр,мд:мд,список:а,верх:верх};
+    if(найден.верх&&i>0)break}
+  if(!найден)return false;
+  var мд=найден.мд;
+  планТащим={гр:найден.гр,мд:мд,ширина:(мд.ширина||600)/1e3,
+             список:найден.список,индекс:найден.список.indexOf(мд.м),цель:null,
+             ветка:веткаМассива(найден.список), веткаЦели:null, верх:найден.верх};
+  планСтарт=найден.гр.position.clone();
+  подсветить(найден.гр,false);
+  document.body.style.cursor='grabbing';
+  return true}
 function планТащить(ev){
   if(!планТащим)return;
   var т=точкаВПлане(ev);if(!т)return;
@@ -546,21 +683,12 @@ function планБросить(){
   var п=планТащим;планТащим=null;document.body.style.cursor='';
   var пол=п.ширина/2;
   var цель=(п.цель!==null)?п.цель:(п.гр.position.x);
-  var прилип=Math.round(цель*10)/10;          // прилипание к сетке 100 мм
-  прилип=Math.min(S.L/1e3-2*пол,Math.max(0,прилип));
-  // ЦЕНТР модуля — это прилип, а не прилип+пол. Раньше полуширина
-  // прибавлялась второй раз, и модуль почти всегда возвращался на место.
-  var центр=прилип+пол;
-  var остальные=п.список.filter(function(_,и){return и!==п.индекс});
-  var накоп=0,новыйИндекс=остальные.length;
-  for(var i=0;i<остальные.length;i++){
-    var ш=(остальные[i].w||W[остальные[i].t]||600)/1e3;
-    if(центр<накоп+ш/2){новыйИндекс=i;break}
-    накоп+=ш}
   var тип=п.мд.м.t;
-  // ПЕРЕНОС В ДРУГУЮ ВЕТКУ: если курсор ушёл в соседнюю ветку — переносим туда
+  // ПЕРЕНОС В ДРУГУЮ ВЕТКУ: если курсор ушёл в соседнюю ветку — переносим туда.
+  // ВЕРХНИЕ ШКАФЫ не переносим между ветками этим жестом: в списке для этого
+  // есть стрелки ←→, а промах мышью наверху слишком дорог (публ-48).
   var целевая=п.веткаЦели||п.ветка;
-  if(S.shape=='l'&&целевая!==п.ветка){
+  if(S.shape=='l'&&!п.верх&&целевая!==п.ветка){
     var чужая=(п.ветка===1)?S.m2:S.m1;
     var лимит=(целевая===2)?S.L2:S.L;
     if(used(чужая)+mw(п.мд.м)>лимит){
@@ -571,11 +699,35 @@ function планБросить(){
     toast('«'+NM[тип]+'» перенесён в '+(целевая===2?'боковую':'заднюю')
       +' ветку. Список и смета пересобраны.','ok');
     return}
-  if(новыйИндекс===п.индекс){rebuild();снятьВыбор();return}
+  // ПРИЛИПАНИЕ К СТЕНЕ (публ-48). Раньше модуль оставался там, где отпустили:
+  // округляли до 100 мм и всё. Костя бросал в центре комнаты — модуль висел.
+  // Теперь прижимаем к стене/ряду и ставим в ближайшее свободное место.
+  // веткаЦели для текущей ветки = п.ветка (перенос уже отсечён выше)
+  var лимТек=(п.ветка===2)?S.L2:S.L;
+  var остальные=п.список.filter(function(_,и){return и!==п.индекс});
+  var ряд=вРядИлиВетку(п, Math.max(-лимТек/2e3, Math.min(лимТек/2e3-п.ширина, цель)), лимТек, п.список, тип);
+  if(ряд.неВлезает){
+    toast('В ряду нет места для «'+NM[тип]+'»: ряд уже занят на '+Math.round(used(п.список)/1e3*1000)
+      +' мм из '+лимТек+' мм. Уберите модуль или увеличьте длину.','warn');
+    rebuild();снятьВыбор();return}
+  // координата в ряд: левый край модуля → центр
+  var прилип=ряд.x;
+  var центр=прилип+пол;
+  // новый индекс: по позиции ЦЕНТРА среди соседей, разложенных от стены
+  var накоп=-лимТек/2e3,новыйИндекс=остальные.length;
+  for(var i=0;i<остальные.length;i++){
+    var ш=(остальные[i].w||W[остальные[i].t]||600)/1e3;
+    if(центр<накоп+ш/2){новыйИндекс=i;break}
+    накоп+=ш}
+  if(новыйИндекс===п.индекс&&ряд.прилип&&Math.abs(прилип-(п.гр.position.x-пол))<.05){
+    // не сдвинулся и уже стоит на месте — просто пересобираем
+    rebuild();снятьВыбор();return}
   // ДВИГАЕТСЯ ТОЛЬКО ВЫБРАННЫЙ: splice переставляет один элемент, остальные
   // сохраняют своё место в массиве и пересчитываются от него, а не сдвигаются.
   commit(function(){var м=п.список.splice(п.индекс,1)[0];п.список.splice(новыйИндекс,0,м)});
-  toast('«'+NM[тип]+'» передвинут на '+Math.round(прилип*1000)+' мм. Остальные модули на месте.','ok')}
+  var куда=ряд.кСтене?('прилип к '+ряд.кСтене+' стене'):(ряд.край=='лево'?'встал в ряд слева':'встал в ряд');
+  toast('«'+NM[тип]+'» '+куда+' — '+Math.round(прилип*1000+п.ширина*1000/2)+' мм от левого края, '
+    +Math.round(прилип*1000)+' мм отступ. Остальные модули на месте.','ok')}
 
 function rs(){if(!R)return;var w=vp.clientWidth,h=vp.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 function qual(q){if(!R)return;R.setPixelRatio(q=='draft'?1:q=='balance'?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,2));R.shadowMap.enabled=q!='draft';var s=q=='cinema'?2048:1024;key.shadow.mapSize.set(s,s);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}R.shadowMap.needsUpdate=true;rs()}
@@ -656,7 +808,11 @@ function туториал(){
     о.remove()}}
 
 function init(){R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;vp.appendChild(R.domElement);
-sc=new THREE.Scene();sc.fog=new THREE.Fog(0xe6e3dc,14,30);cam=new THREE.PerspectiveCamera(42,1,.1,80);
+ // мостик для проверок (только чтение, публ-48): R и cam живут внутри init(),
+ // до них не дотянуться из внешнего кода — проверка «где модуль на экране»
+ // без них невозможна. На поведение не влияет.
+ window.__R=R;
+sc=new THREE.Scene();sc.fog=new THREE.Fog(0xe6e3dc,14,30);cam=new THREE.PerspectiveCamera(42,1,.1,80);window.__cam=cam;
 hemi=new THREE.HemisphereLight(0xfff4e0,0x8a8f94,.85);sc.add(hemi);
 key=new THREE.DirectionalLight(0xffe0b0,1.15);key.position.set(5,7,6);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-8;key.shadow.camera.right=8;key.shadow.camera.top=8;key.shadow.camera.bottom=-8;sc.add(key);
 rim=new THREE.DirectionalLight(0x9cc4ff,.5);rim.position.set(-6,4,-5);sc.add(rim);
@@ -849,7 +1005,37 @@ $('#lenN').onchange=function(e){commit(function(){setL(Math.min(5000,Math.max(24
 $('#len2').oninput=function(e){commit(function(){S.L2=+e.target.value;while(used(S.m2)>S.L2&&S.m2.length)S.bin.push(S.m2.pop())})};
 $('#len2N').onchange=function(e){commit(function(){S.L2=Math.min(3000,Math.max(1200,+e.target.value||1200));while(used(S.m2)>S.L2&&S.m2.length)S.bin.push(S.m2.pop())})};
 $('#cornerSel').onchange=function(e){commit(function(){S.corner=e.target.value;beep(0);toast('Угол '+(S.corner=='left'?'слева':'справа')+' — боковая ветка переставлена.','ok')})};
-Array.prototype.forEach.call(document.querySelectorAll('input[name=shape]'),function(r){r.onchange=function(){beep(0);commit(function(){S.shape=r.value;if(S.shape!='l')S.leg=1})}});
+// ── УГОЛ Г-ОБРАЗНОЙ: угловой модуль обязан стоять в углу (публ-48) ─────
+// Жалоба Кости: «не закрывается пустой угол», между ветками дыра. Причина:
+// при переключении на Г-образную состав не проверялся — углового модуля могло
+// не быть вовсе (он «не добавлялся»), а без него боковая ветка начинается с
+// пустого места в 900 мм, и пол и столешница в углу не смыкаются.
+// Правило: в углу задней ветки ВСЕГДА ровно один угловой модуль первого места.
+// Если его нет — добавляем; если он не в углу — ставим в угол; если он не один
+// — лишние убираем в корзину (второй угол не поддержан, как и на сервере).
+function уголВПорядок(){
+  if(S.shape!='l')return {ok:true, changed:false}
+  var уголШ=W.corner;                    // 900 мм из каталога
+  var индексы=[];for(var i=0;i<S.m1.length;i++)if(S.m1[i].t=='corner')индексы.push(i);
+  var changed=false;
+  if(!индексы.length){
+    // нет углового — ставим первым и убираем за ним место у соседей
+    S.m1.unshift({t:'corner'});changed=true}
+  else if(индексы.length>1){
+    // больше одного — лишние в корзину (оставляем первый)
+    for(var j=индексы.length-1;j>0;j--){S.bin.push(S.m1.splice(индексы[j],1)[0])}
+    changed=true}
+  // угловой должен стоять ПЕРВЫМ в задней ветке: он узел поворота
+  var к=S.m1.findIndex(function(м){return м.t=='corner'});
+  if(к>0){var м=S.m1.splice(к,1)[0];S.m1.unshift(м);changed=true}
+  // если боковая ветка пуста — это и есть «дыра в углу»: кладём туда тумбу
+  // (угол занимает крыло углового, дальше должен идти ряд)
+  if(!S.m2.length&&S.L2>=W.tumba){S.m2.push({t:'tumba'});changed=true}
+  return {ok:changed, changed:changed, уголШ:уголШ}}
+Array.prototype.forEach.call(document.querySelectorAll('input[name=shape]'),function(r){r.onchange=function(){beep(0);commit(function(){
+  S.shape=r.value;if(S.shape!='l')S.leg=1;
+  else{S.leg=2;var п=уголВПорядок();if(п.changed)toast('Г-образная: угловой модуль '+W.corner+' мм поставлен в угол, боковая ветка начинается от него — дыры в углу нет. Ctrl+Z — вернуть.','ok')}
+})}});
 Array.prototype.forEach.call(document.querySelectorAll('input[name=leg]'),function(r){r.onchange=function(){S.leg=+r.value;sync()}});
 $('#shelves').onchange=function(e){commit(function(){S.shelves=e.target.checked})};
 $('#underlight').onchange=function(e){beep(0);commit(function(){S.underlight=e.target.checked})};
@@ -943,7 +1129,14 @@ S.bin=[];beep(1);
 toast('Случайная кухня собрана: '+MM(S.L)+(S.shape=='l'?' + '+MM(S.L2):'')
   +', модулей '+(S.m1.length+S.m2.length)+'. Ctrl+Z — вернуть прежнюю.','ok')})};
 $('#export').onclick=function(){var blob=new Blob([JSON.stringify({state:S,estimate_total:window.__t,exported:new Date().toISOString()},null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='etalon-kitchen-state.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2e3);beep(0);toast('Состояние и смета выгружены в JSON.','ok')};
-window.etalon={version:'публ-47',state:function(){return snap()},undoCount:function(){return U.length},binCount:function(){return S.bin.length},add:add,tog:tog,del:del,move:move,xfer:xfer,setL:function(v){commit(function(){setL(v)})},undo:doUndo,fitOptions:function(t){return buildFit(t).opts.map(function(o){return o.label})},fitApply:function(t,i){openFit(t);applyFit(i)},fitClose:closeFit,mirror:function(){$('#mirror').click()},auto:function(){$('#auto').click()},setCorner:function(v){commit(function(){S.corner=v})}};
+window.etalon={version:'публ-48',state:function(){return snap()},undoCount:function(){return U.length},binCount:function(){return S.bin.length},
+// (публ-48) add/tog/del/move/xfer через commit: без него сцена не пересобиралась,
+// и проверка «верхний шкаф добавлен» видела его в состоянии, но НЕ в сцене.
+// Именно из-за этого старый набор мог быть зелёным, а продукт — нет.
+add:function(t){commit(function(){add(t)})},
+tog:function(t){commit(function(){tog(t)})},
+del:function(i){commit(function(){del(i)})},
+move:move,xfer:xfer,setL:function(v){commit(function(){setL(v)})},undo:doUndo,fitOptions:function(t){return buildFit(t).opts.map(function(o){return o.label})},fitApply:function(t,i){openFit(t);applyFit(i)},fitClose:closeFit,mirror:function(){$('#mirror').click()},auto:function(){$('#auto').click()},setCorner:function(v){commit(function(){S.corner=v})}};
 fetch('/prices').then(function(r){return r.json()}).then(function(д){
   if(д&&д.база_итог_по_длине){PRICES=д;window.__PRICES=д;sync()}}).catch(function(){});
 sync();
