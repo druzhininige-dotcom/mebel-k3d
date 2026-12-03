@@ -1426,8 +1426,10 @@ add:function(t){commit(function(){add(t)})},
 tog:function(t){commit(function(){tog(t)})},
 del:function(i){commit(function(){del(i)})},
 move:move,xfer:xfer,setL:function(v){commit(function(){setL(v)})},undo:doUndo,fitOptions:function(t){return buildFit(t).opts.map(function(o){return o.label})},fitApply:function(t,i){openFit(t);applyFit(i)},fitClose:closeFit,mirror:function(){$('#mirror').click()},auto:function(){$('#auto').click()},setCorner:function(v){commit(function(){S.corner=v})}};
-// (публ-59) Относительный путь: на GitHub Pages корня /prices нет,
-// fetch('/prices') давал 404 в консоли. Вшитая копия и так работает.
+// (публ-59) На GitHub Pages файла prices нет — fetch давал 404 в консоли,
+// а Костя читает консоль как «ошибка». Вшитые ПЦ_ВШИТЫЕ те же самые,
+// поэтому на Pages не запрашиваем вовсе; на своём сервере путь есть.
+if(location.hostname.indexOf('github.io')<0)
 fetch('prices').then(function(r){return r.ok?r.json():null}).then(function(д){
   if(д&&д.база_итог_по_длине){PRICES=д;window.__PRICES=д;sync()}}).catch(function(){});
 sync();
