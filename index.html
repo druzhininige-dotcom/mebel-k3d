@@ -1235,7 +1235,11 @@ for(ii=0;ii<начФартука;ii++)сырая+=lines[ii][1];
 if(сырая>0&&база>0){var кф=база/сырая,накоп=0;
  for(ii=0;ii<начФартука-1;ii++){lines[ii][1]=Math.round(lines[ii][1]*кф);накоп+=lines[ii][1]}
  lines[начФартука-1][1]=база-накоп}
-var total=0;lines.forEach(function(l){total+=l[1]});var e=$('#est');e.innerHTML='';
+// ФАРТУК ВНЕ ИТОГА (публ-59). Правило Кости: фартук — отдельная позиция,
+// в базу 118/134/170 он не входит. Раньше строки фартука шли после начФартука,
+// но total суммировал ВСЕ строки — итог «уезжал» (177 500 вместо 170 000).
+// Теперь в total попадают только строки [0, начФартука).
+var total=0;for(ii=0;ii<начФартука;ii++)total+=lines[ii][1];var e=$('#est');e.innerHTML='';
 lines.forEach(function(l){var d=document.createElement('div');d.innerHTML='<span>'+l[0]+'</span><b>'+RU(l[1])+'</b>';e.appendChild(d)});
 if(S.apron!='none'&&S.apron!='stoneap'&&S.apron!='glass'&&S.apron!='mdf'){var an=null;AP.forEach(function(x){if(x[0]==S.apron)an=x[1]});var d2=document.createElement('div');d2.innerHTML='<span>Фартук: '+an+'</span><b style="color:var(--gr2)">цена уточняется</b>';e.appendChild(d2)}
 if(S.apron=='stoneap'){var d3=document.createElement('div');d3.innerHTML='<span>Монтаж фартука кварц</span><b style="color:var(--gr2)">цена уточняется</b>';e.appendChild(d3)}
