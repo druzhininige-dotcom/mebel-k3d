@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Вопрос Мебель · ЭТАЛОН-СТЕНД</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<!-- (публ-61) РЕЗЕРВНЫЙ ИСТОЧНИК. Диагностика показала: при недоступном cdnjs
+<!-- (публ-62) РЕЗЕРВНЫЙ ИСТОЧНИК. Диагностика показала: при недоступном cdnjs
      THREE нет вовсе и 3D не стартует — единственная точка отказа. Грузим запасной
      синхронно в document.write: он встаёт на место этого тега, то есть ДО нашего
      скрипта ниже. Если и он не поднялся — сработает fatal() с понятным текстом. -->
@@ -85,9 +85,9 @@ select.mini{padding:4px 6px;font-size:12px;border-radius:7px}
 .views button.on{background:#f0a028;color:#fff;border-color:#f0a028}
 .секция{font:700 10px Inter;letter-spacing:.05em;text-transform:uppercase;opacity:.5;margin:10px 0 4px}
 </style>
-</head>
+<style>#auto,#rand{display:none!important}</style></head>
 <body>
-<header><div class="logo">В</div><b>Вопрос Мебель</b><span class="sub">ЭТАЛОН-СТЕНД · поведение, которое должен повторить прод</span><button id="mute">🔊 Звук вкл</button><span class="ver">публ-61</span></header>
+<header><div class="logo">В</div><b>Вопрос Мебель</b><span class="sub">ЭТАЛОН-СТЕНД · поведение, которое должен повторить прод</span><button id="mute">🔊 Звук вкл</button><span class="ver">публ-62</span></header>
 <main>
 <section id="viewport">
 <div class="badge" id="badge">—</div>
@@ -342,10 +342,10 @@ for(var i2=0;i2<list.length;i2++){
 }
 if(S.hob&&fb&&fb.t!=='sink'){
   var hx=-L/2e3+mw(fb)/2e3;
-  g.add(mk(.58,.015,.5,dk,hx,.858,-.03));
+  g.add(mk(.60,.015,.51,dk,hx,.858,-.03));
   for(var b=0;b<4;b++){
     var bu=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.008,20),mt(0x3a424b,.4,.3));
-    bu.position.set(hx+(b%2?.13:-.13),.868,-.03+(b<2?-.11:.11));
+    bu.position.set(hx+(b%2?.15:-.15),.868,-.03+(b<2?-.13:.13));
     bu.userData.b=mt(0x3a424b,.4,.3);
     g.add(bu);
   }
@@ -1324,7 +1324,7 @@ function уголВПорядок(){
       changed=true}}
   return {ok:changed, changed:changed, уголШ:уголШ}}
 Array.prototype.forEach.call(document.querySelectorAll('input[name=shape]'),function(r){r.onchange=function(){beep(0);commit(function(){
-  S.shape=r.value;if(S.shape!='l')S.leg=1;
+  S.shape=r.value;if(S.shape!='l'){S.leg=1;for(var ic=S.m1.length-1;ic>=0;ic--)if(S.m1[ic].t==='corner')S.bin.push(S.m1.splice(ic,1)[0]);}
   else{S.leg=2;var п=уголВПорядок();if(п.changed)toast('Г-образная: угловой модуль '+W.corner+' мм поставлен в угол, боковая ветка начинается от него — дыры в углу нет. Ctrl+Z — вернуть.','ok')}
 })}});
 Array.prototype.forEach.call(document.querySelectorAll('input[name=leg]'),function(r){r.onchange=function(){S.leg=+r.value;sync()}});
