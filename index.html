@@ -336,12 +336,17 @@ if(m.t=='sink')gr.add(mk(w-.14,.06,.4,mt(0x9aa2a8,.3,.8),0,.845,-.02))}
 x+=w});
 // Варочная рисуется только в той ветке, где стоит носитель (oven).
 // Носитель не должен быть мойкой.
-var fb=null;
-for(var i2=0;i2<list.length;i2++){
-  if(list[i2].t==='oven'){fb=list[i2];break}
+var fb=null, fbСм=0;   // (публ-62) fbСм — смещение центра носителя от начала ряда
+for(var i2=0,i2x=0;i2<list.length;i2++){
+  var w2=mw(list[i2]);
+  // ВАРОЧНАЯ НАД СВОИМ МОДУЛЕМ (публ-62). Было: hx=-L/2+mw(fb)/2 — центр ПЕРВОГО
+  // модуля ряда, панель садилась на край (проверено: x=-1.2 при духовке на x=0).
+  // Теперь копим ширину до носителя и берём его настоящий центр.
+  if(!fb&&list[i2].t==='oven'){fb=list[i2];fbСм=i2x+w2/2}
+  i2x+=w2;
 }
 if(S.hob&&fb&&fb.t!=='sink'){
-  var hx=-L/2e3+mw(fb)/2e3;
+  var hx=-L/2e3+fbСм/1e3;
   g.add(mk(.60,.015,.51,dk,hx,.858,-.03));
   for(var b=0;b<4;b++){
     var bu=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.008,20),mt(0x3a424b,.4,.3));
