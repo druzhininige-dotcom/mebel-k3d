@@ -87,7 +87,7 @@ select.mini{padding:4px 6px;font-size:12px;border-radius:7px}
 </style>
 <style>#auto,#rand{display:none!important}</style></head>
 <body>
-<header><div class="logo">В</div><b>Вопрос Мебель</b><span class="sub">ЭТАЛОН-СТЕНД · поведение, которое должен повторить прод</span><button id="mute">🔊 Звук вкл</button><span class="ver">публ-62</span></header>
+<header><div class="logo">В</div><b>Вопрос Мебель</b><span class="sub">ЭТАЛОН-СТЕНД · поведение, которое должен повторить прод</span><button id="mute">🔊 Звук вкл</button><span class="ver">публ-63</span></header>
 <main>
 <section id="viewport">
 <div class="badge" id="badge">—</div>
@@ -95,7 +95,7 @@ select.mini{padding:4px 6px;font-size:12px;border-radius:7px}
 <div class="zoom"><button id="zin">+</button><button id="zout">−</button></div>
 <div class="vig"></div>
 <div id="toasts"></div>
-<div class="hint"><b>3D:</b> тащите модуль мышью · Shift+тащить — камера · <b>План:</b> тащите и переносите между ветками · двойной клик — свойства</div>
+<div class="hint">Расстановка — стрелками ←→↑↓ в списке справа; перенос между ветками — ←→; ширина и полки — селект; двойной клик — свойства</div>
 <div id="fallback"><div class="box"><b>3D-сцена не стартовала.</b><br>Панель, список модулей и смета работают без 3D. Обновите страницу или проверьте сеть (cdnjs.cloudflare.com).<code id="fbmsg"></code></div></div>
 </section>
 <section id="panel">
@@ -264,11 +264,14 @@ beep(1)})}
 $('#fitCancel').onclick=function(){closeFit();toast('Действие отменено: состав и длина не изменены.','warn')};
 addEventListener('keydown',function(e){if(e.key=='Escape'&&$('#fit').style.display=='grid'){closeFit();toast('Действие отменено: состав и длина не изменены.','warn')}});
 function add(t){
-if(t=='upper'){var u=ups();if(used(u)+W.upper<=cap()){u.push({t:'upper',sh:1});beep(1);toast('Шкаф верхний добавлен.','ok');return true}openFit(t);return false}
-var a=mods();if(used(a)+W[t]<=cap()){a.push({t:t});beep(1);toast(NM[t]+' добавлен в свободное место.','ok');return true}
+// РУЧНОЕ ДОБАВЛЕНИЕ ЧЕРЕЗ commit (публ-63). Было: состав менялся напрямую,
+// развестиМойку() не вызывалась — мойка вставала рядом с плитой молча.
+// Теперь любое добавление проходит транзакцию: правило Кости проверяется.
+if(t=='upper'){var u=ups();if(used(u)+W.upper<=cap()){commit(function(){u.push({t:'upper',sh:1});beep(1)});toast('Шкаф верхний добавлен.','ok');return true}openFit(t);return false}
+var a=mods();if(used(a)+W[t]<=cap()){commit(function(){a.push({t:t});beep(1)});toast(NM[t]+' добавлен в свободное место.','ok');return true}
 openFit(t);return false}
-function tog(t){var a=mods(),i=-1;for(var j=0;j<a.length;j++)if(a[j].t==t)i=j;if(i>=0){S.bin.push(a.splice(i,1)[0]);beep(1);toast(NM[t]+' убран в корзину, ряд сомкнут.','warn')}else add(t)}
-function del(i){var a=mods(),m=a[i];S.bin.push(a.splice(i,1)[0]);beep(1);toast('«'+NM[m.t]+'» в корзине: ряд сомкнут без дыр. Клик по корзине или Ctrl+Z — вернуть.','warn')}
+function tog(t){var a=mods(),i=-1;for(var j=0;j<a.length;j++)if(a[j].t==t)i=j;if(i>=0){commit(function(){S.bin.push(a.splice(i,1)[0]);beep(1)});toast(NM[t]+' убран в корзину, ряд сомкнут.','warn')}else add(t)}
+function del(i){var a=mods(),m=a[i];commit(function(){S.bin.push(a.splice(i,1)[0]);beep(1)});toast('«'+NM[m.t]+'» в корзине: ряд сомкнут без дыр. Клик по корзине или Ctrl+Z — вернуть.','warn')}
 function move(i,j){var a=mods();if(j<0||j>=a.length||i===j)return;commit(function(){var m=a.splice(i,1)[0];a.splice(j,0,m);beep(1);toast('Порядок модулей изменён — ряд и 3D пересобраны.','ok')})}
 function xfer(i){if(S.shape!='l'){toast('Перенос между ветками доступен только на Г-образной.','warn');return}
 var a=mods(),b=S.leg==1?S.m2:S.m1,m=a[i];
@@ -383,21 +386,29 @@ function ghost(){if(kit)kit.traverse(function(o){if(o.isMesh&&o.userData.b)o.mat
 // вставляем тумбу-разделитель (место есть) или переносим плиту в другую ветку.
 // Вызывается из commit() до rebuild(), поэтому Костя видит уже исправленное.
 function развестиМойку(){
-  if(S.shape!='l'||!S.hob)return;
-  var в=[[S.m1,S.L],[S.m2,S.L2]];
-  for(var i=0;i<2;i++){var а=в[i][0],лим=в[i][1];
+  // ПРАВИЛО КОСТИ В ПРЯМОЙ (публ-63). Было: только для Г-образной, и молча.
+  // Теперь при ручном добавлении мойки рядом с плитой Костя видит предупреждение,
+  // а ряд по возможности сам раздвигается тумбой.
+  if(!S.hob)return;
+  var в=(S.shape=='l')?[[S.m1,S.L],[S.m2,S.L2]]:[[S.m1,S.L]];
+  for(var i=0;i<в.length;i++){var а=в[i][0],лим=в[i][1];
     var ис=-1,ио=-1;
     for(var j=0;j<а.length;j++){if(а[j].t=='sink')ис=j;if(а[j].t=='oven')ио=j}
     if(ис<0||ио<0||Math.abs(ис-ио)!=1)continue;   // не соседи — норма
-    // соседи: раздвигаем тумбой, если она влезает по длине
-    if(used(а)+W.tumba<=лим){а.splice(Math.max(ис,ио),0,{t:'tumba'});continue}
-    // не влезла — пробуем другую ветку
-    var др=в[1-i], дл=др[1];
-    if(used(др[0])+W.oven<=дл){
-      var м=а.splice(ио,1)[0]; др[0].push(м); continue}
-    // и тут не влезла — сдвигаем мойку в начало/конец ряда, чтобы не соседствовали
+    // соседи: говорим прямо и раздвигаем тумбой, если она влезает по длине
+    if(used(а)+W.tumba<=лим){а.splice(Math.max(ис,ио),0,{t:'tumba'});
+      toast('Мойка и плита не должны стоять вплотную — между ними поставлена тумба.','warn');
+      continue}
+    // места нет — разводим по разным концам ряда и предупреждаем
+    if(S.shape=='l'){
+      var др=в[1-i], дл=др[1];
+      if(used(др[0])+W.oven<=дл){var м=а.splice(ио,1)[0]; др[0].push(м);
+        toast('Мойка и плита вплотную — плита перенесена в другую ветку.','warn');
+        continue}
+    }
     if(ис==0){var с=а.splice(ис,1)[0];а.push(с)}
     else{var с2=а.splice(ис,1)[0];а.unshift(с2)}
+    toast('Мойка и плита вплотную — мойка переставлена на край ряда.','warn');
   }}
 function rebuild(){if(!R||dead)return;while(kit.children.length)kit.remove(kit.children[0]);
 var g1=new THREE.Group();kit.add(g1);row(g1,S.m1,S.L,S.up1);
@@ -778,6 +789,11 @@ function планSVG(){
     return {и:и,а:а,эл:г,ряд:ряд,ветка:ветка,x0:ev.clientX};
   }
   function начало(ev){
+    // DRAG ОТКЛЮЧЁН (публ-63). Перетаскивание мышью в Плане убрано по решению
+    // заказчика: расстановка — стрелками в списке справа. Обработчики остаются
+    // подключёнными, но жест не начинается: т остаётся null, ход() и конец()
+    // выходят на первой строке. Вернуть — убрать эту строку.
+    return;
     if(!режимПлана||!слойПлана||ev.button!==0)return;
     var о=наСлой(ev);if(!о)return;
     ev.preventDefault();ev.stopPropagation();
@@ -895,6 +911,9 @@ function веткаМассива(а){
   if(а===S.m2)return 2;
   return 1}
 function планСхватить(ev){
+  // DRAG ОТКЛЮЧЁН (публ-63). Хватание модуля в 3D убрано: перетаскивание мышью
+  // не начинается, клик уходит дальше — в выбор модуля и свойства. Вернуть — убрать return.
+  return false;
   var r=R.domElement.getBoundingClientRect();
   var м=new THREE.Vector2(((ev.clientX-r.left)/r.width)*2-1,
                           -((ev.clientY-r.top)/r.height)*2+1);
