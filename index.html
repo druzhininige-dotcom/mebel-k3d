@@ -87,7 +87,7 @@ select.mini{padding:4px 6px;font-size:12px;border-radius:7px}
 </style>
 <style>#auto,#rand{display:none!important}</style></head>
 <body>
-<header><div class="logo">В</div><b>Вопрос Мебель</b><span class="sub">ЭТАЛОН-СТЕНД · поведение, которое должен повторить прод</span><button id="mute">🔊 Звук вкл</button><span class="ver">публ-63</span></header>
+<header><div class="logo">В</div><b>Вопрос Мебель</b><span class="sub">ЭТАЛОН-СТЕНД · поведение, которое должен повторить прод</span><button id="mute">🔊 Звук вкл</button><span class="ver">публ-70</span></header>
 <main>
 <section id="viewport">
 <div class="badge" id="badge">—</div>
@@ -199,7 +199,7 @@ function применитьK(){
    for(var j=0;j<S.m1.length;j++){if(S.m1[j].t==="tumba"){S.m1[j]={t:"oven"};break}}}
  return true}
 
-function seed(){return {L:3000,L2:2400,shape:'straight',leg:1,corner:'right',facade:'graphite',paint:'matte',counter:'quartz',apron:'none',shelves:false,underlight:false,drift:true,ghost:false,grid:false,q:'balance',light:100,hob:true,faucet:true,sockets:0,bin:[],up1:[],up2:[],m1:[{t:'tumba'},{t:'sink'},{t:'oven'},{t:'tumba'},{t:'tumba'}],m2:[{t:'tumba'},{t:'tumba'},{t:'drawers'}]}}
+function seed(){return {L:3000,L2:2400,shape:'straight',leg:1,corner:'right',facade:'graphite',paint:'matte',counter:'quartz',apron:'none',shelves:false,underlight:false,drift:true,ghost:false,grid:false,q:'balance',light:100,hob:true,faucet:true,sockets:0,bin:[],up1:[],up2:[],m1:[],m2:[]}}
 var S=seed(),U=[],muted=false,AC=null,dragFrom=null,dragOver=null,binHot=false,dead=false,fitType=null,fitOpts=[];
 применитьK();   // состояние из ?k= — одна ссылка, одна кухня
 // ?k= всегда даёт ПРЯМУЮ кухню: углового модуля в составе нет, боковые ветки
@@ -267,7 +267,7 @@ function add(t){
 // РУЧНОЕ ДОБАВЛЕНИЕ ЧЕРЕЗ commit (публ-63). Было: состав менялся напрямую,
 // развестиМойку() не вызывалась — мойка вставала рядом с плитой молча.
 // Теперь любое добавление проходит транзакцию: правило Кости проверяется.
-if(t=='upper'){var u=ups();if(used(u)+W.upper<=cap()){commit(function(){u.push({t:'upper',sh:1});beep(1)});toast('Шкаф верхний добавлен.','ok');return true}openFit(t);return false}
+if(t=='upper'){var u=ups();if(used(u)+W.upper<=cap()){var limU=cap();var xx=0;u.forEach(function(mm){var ex=(typeof mm.x==='number')?mm.x:0;xx=Math.max(xx,ex+mw(mm));});if(xx+W.upper>limU)xx=Math.max(0,limU-W.upper);var nx=upperNoOverlap(u,null,xx,W.upper,limU);commit(function(){u.push({t:'upper',sh:1,x:Math.round(nx/10)*10});beep(1)});toast('Шкаф верхний добавлен.','ok');return true}openFit(t);return false}
 var a=mods();if(used(a)+W[t]<=cap()){commit(function(){a.push({t:t});beep(1)});toast(NM[t]+' добавлен в свободное место.','ok');return true}
 openFit(t);return false}
 function tog(t){var a=mods(),i=-1;for(var j=0;j<a.length;j++)if(a[j].t==t)i=j;if(i>=0){commit(function(){S.bin.push(a.splice(i,1)[0]);beep(1)});toast(NM[t]+' убран в корзину, ряд сомкнут.','warn')}else add(t)}
@@ -362,17 +362,12 @@ if(S.faucet){var h=null;for(var i3=0;i3<list.length;i3++)if(list[i3].t=='sink'){
 if(h){var fx=-L/2e3;for(var i4=0;i4<list.length;i4++){if(list[i4]==h)break;fx+=mw(list[i4])/1e3}fx+=mw(h)/2e3;
 var a1=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.28,12),st);a1.position.set(fx,.99,-.24);a1.userData.b=st;g.add(a1);
 var a2=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.2,12),st);a2.rotation.x=Math.PI/2;a2.position.set(fx,1.12,-.15);a2.userData.b=st;g.add(a2)}}
-var ux=-L/2e3,span=0;for(var i5=0;i5<list.length;i5++)span+=mw(list[i5])/1e3;
-list.forEach(function(m){if(TL[m.t]||m.t=='corner'){ux+=mw(m)/1e3;return}
-  // ВЕРХНИЕ ШКАФЫ НАД НИЖНИМИ — ДЕКОР, А НЕ МОДУЛЬ (публ-61). У них нет своего
-  // элемента в S.up1, значит по правилу Кости «каждый меш = строка» строки им
-  // не положено. Метку не ставим — иначе проверка честно падает (меши 10 ≠
-  // строк 5), хотя продукт исправен. Метку получают только настоящие верхние
-  // из up1/up2 (ниже, в upExtra).
-  upperBox(g,mw(m)/1e3,ux+mw(m)/2e3,m.sh,f,bo,null);ux+=mw(m)/1e3});
+var span=0;for(var i5=0;i5<list.length;i5++)span+=mw(list[i5])/1e3;
 (upExtra||[]).forEach(function(m,и){if(!m)return;
-  upperBox(g,mw(m)/1e3,ux+mw(m)/2e3,m.sh,f,bo,
-  {м:m,инд:и,ширина:mw(m),ряд:'верх'});ux+=mw(m)/1e3});
+  if(typeof m.x!=='number'){m.x=0;}
+  var wup=mw(m)/1e3, xx=Math.max(0,Math.min(L-mw(m),m.x))/1e3;
+  upperBox(g,wup,-L/2e3+xx+wup/2,m.sh,f,bo,
+  {м:m,инд:и,ширина:mw(m),ряд:'верх'});});
 if(S.underlight&&span>0){g.add(mk(span,.02,.04,em(),-L/2e3+span/2,1.49,-.05));var p=new THREE.PointLight(0xffb050,.7,3.2);p.position.set(-L/2e3+span/2,1.42,.15);g.add(p)}
 if(S.apron!='none'&&span>0){var ap=null;for(var i6=0;i6<AP.length;i6++)if(AP[i6][0]==S.apron)ap=AP[i6];var am;
 if(S.apron=='tilew'||S.apron=='tileg'){var k='ap_'+S.apron;am=M[k]||(M[k]=new THREE.MeshStandardMaterial({map:TT[S.apron],roughness:.4}))}
@@ -552,46 +547,62 @@ function триСхватить(ev){
   var список=массивМодуля(мд.м);
   if(!список)return false;
   триТащим={гр:гр,мд:мд,ширина:(мд.ширина||600)/1e3,
-            список:список,индекс:список.indexOf(мд.м),цель:null};
+            список:список,индекс:список.indexOf(мд.м),цель:null,
+            верх:(список===S.up1||список===S.up2)};
   подсветить(гр,false);
   document.body.style.cursor='grabbing';
   return true}
 function триТащить(ev){
   if(!триТащим)return;
-  // проекция на СРЕДНЮЮ высоту модуля: так курсор совпадает с корпусом
   var r=R.domElement.getBoundingClientRect();
   var м=new THREE.Vector2(((ev.clientX-r.left)/r.width)*2-1,
                           -((ev.clientY-r.top)/r.height)*2+1);
   var л=new THREE.Raycaster();л.setFromCamera(м,cam);
-  var высота=.45, плоскость=new THREE.Plane(new THREE.Vector3(0,1,0),-высота);
+  var этоВерх=(триТащим.список===S.up1||триТащим.список===S.up2);
+  var высота=этоВерх?1.85:.45;
+  var плоскость=new THREE.Plane(new THREE.Vector3(0,1,0),-высота);
   var т=new THREE.Vector3();
   if(!л.ray.intersectPlane(плоскость,т))return;
-  var пол=триТащим.ширина/2, лево=-S.L/2e3;
-  var x=Math.min(S.L/1e3-пол,Math.max(лево+пол,т.x));
+  var ветка2=(S.shape=='l'&&(триТащим.список===S.m2||триТащим.список===S.up2));
+  var лимТек=ветка2?S.L2:S.L;
+  var пол=триТащим.ширина/2, лево=-лимТек/2e3;
+  var коорд=т.x;
+  if(ветка2){
+    var s=(S.corner=='left'?-1:1);
+    var gs=null;kit.children.forEach(function(c){if(c.userData&&c.userData.стык)gs=c});
+    var z0=gs?gs.position.z:0;
+    коорд=s*(т.z-z0);
+  }
+  var x=Math.min(лимТек/1e3-пол,Math.max(лево+пол,коорд));
   триТащим.гр.position.x=x;
-  триТащим.цель=x-пол}   // цель = левый край модуля в метрах
+  триТащим.цель=x-пол}
 function триБросить(){
   if(!триТащим)return;
   var п=триТащим;триТащим=null;document.body.style.cursor='';
   var пол=п.ширина/2;
   var цель=(п.цель!==null)?п.цель:(п.гр.position.x-пол);
   var тип=п.мд.м.t;
-  // лимит ветки, в которой модуль стоит (в 3D тянем только вдоль стены)
   var лимТек=(S.shape=='l'&&(п.список===S.m2||п.список===S.up2))?S.L2:S.L;
-  var ряд=вРядИлиВетку(п, Math.max(-лимТек/2e3, Math.min(лимТек/2e3-п.ширина, цель)), лимТек, п.список, тип);
-  if(ряд.неВлезает){toast('В ряду нет места для «'+NM[тип]+'».','warn');rebuild();снятьВыбор();return}
-  var прилип=ряд.x;
-  var центр=прилип+пол;
-  var остальные=п.список.filter(function(_,и){return и!==п.индекс});
-  var накоп=-лимТек/2e3,новыйИндекс=остальные.length;
-  for(var i=0;i<остальные.length;i++){
-    var ш=(остальные[i].w||W[остальные[i].t]||600)/1e3;
-    if(центр<накоп+ш/2){новыйИндекс=i;break}
-    накоп+=ш}
+  if(п.верх){
+    var xmm=(цель + лимТек/2e3)*1000;
+    var nxU=upperNoOverlap(п.список,п.мд.м,xmm,mw(п.мд.м),лимТек);
+    commit(function(){п.мд.м.x=Math.round(nxU/10)*10;});
+    toast('«'+NM[тип]+'» поставлен на '+Math.round(nxU)+' мм от левой стены.','ok');
+    return;
+  }
+  var цельC=Math.max(-лимТек/2e3, Math.min(лимТек/2e3-п.ширина, цель));
+  var центр=цельC+пол;
+  var накоп=-лимТек/2e3, новыйИндекс=0;
+  for(var i=0;i<п.список.length;i++){
+    var w=(п.список[i].w||W[п.список[i].t]||600)/1e3;
+    var c=накоп+w/2;
+    if(i!==п.индекс && c < центр - 0.0001) новыйИндекс++;
+    накоп += w;
+  }
   if(новыйИндекс===п.индекс){rebuild();снятьВыбор();return}
   commit(function(){var м=п.список.splice(п.индекс,1)[0];п.список.splice(новыйИндекс,0,м)});
-  var куда=ряд.кСтене?('прилип к '+ряд.кСтене+' стене'):'встал в ряд';
-  toast('«'+NM[тип]+'» '+куда+' — '+Math.round(прилип*1000)+' мм отступ. Ряд и смета пересобраны.','ok')}
+  toast('«'+NM[тип]+'» переставлен на '+(новыйИндекс+1)+'-е место. Ряд и смета пересобраны.','ok');
+}
 // ── ПРИЛИПАНИЕ К СТЕНЕ И К РЯДУ (публ-61) ────────────────────────────
 // Жалоба Кости: «модуль висит в воздухе» — модуль бросали в центре комнаты,
 // и он там оставался: планБросить/триБросить округляли цель до 100 мм, но
@@ -690,9 +701,9 @@ function планSVG(){
   var курсор2=0;
   if(S.shape=='l')S.m2.forEach(function(м){var ш=mw(м);модули.push({м:м,а:S.m2,ветка:2,x0:курсор2,ш:ш});курсор2+=ш});
   var верх=[]; курсор=0;
-  S.up1.forEach(function(м){var ш=mw(м);верх.push({м:м,а:S.up1,ветка:1,x0:курсор,ш:ш});курсор+=ш});
+  S.up1.forEach(function(м){var ш=mw(м); var xx=(typeof м.x==='number')?м.x:курсор; верх.push({м:м,а:S.up1,ветка:1,x0:xx,ш:ш}); курсор=Math.max(курсор, xx+ш);});
   курсор2=0;
-  if(S.shape=='l')S.up2.forEach(function(м){var ш=mw(м);верх.push({м:м,а:S.up2,ветка:2,x0:курсор2,ш:ш});курсор2+=ш});
+  if(S.shape=='l')S.up2.forEach(function(м){var ш=mw(м); var xx2=(typeof м.x==='number')?м.x:курсор2; верх.push({м:м,а:S.up2,ветка:2,x0:xx2,ш:ш}); курсор2=Math.max(курсор2, xx2+ш);});
 
   var максX=Math.max(L, L2||0, 1000);
   // ШИРИНА ПО КОНТЕЙНЕРУ (публ-61): раньше W бралось от vp.clientWidth, а SVG
@@ -700,8 +711,8 @@ function планSVG(){
   // перехватывал клики (чеклист Кости падал на клике по кнопкам). Теперь:
   // считать по фактической ширине минус поля, и жёстко вписать в контейнер.
   var контШ=Math.max(320,(vp.clientWidth||760)-20);
-  var ШСВГ=Math.min(контШ, 1100), H=Math.max(260,ШСВГ*0.56);  // (публ-61) НЕ ШСВГ: перекрывала каталог ширин
-  var слева=54, справа=26, сверху=46, снизу=30;
+  var ШСВГ=Math.min(контШ, 1100), H=Math.max(300,ШСВГ*0.66);  // (публ-61) НЕ ШСВГ: перекрывала каталог ширин
+  var слева=54, справа=26, сверху=118, снизу=30;
   var k=Math.min((ШСВГ-слева-справа)/максX, (H-сверху-снизу)/1300);S.k=k;
   // МАСШТАБ ДЛЯ ПЕРЕТАСКИВАНИЯ (публ-61). Раньше шаг в схемаТащить()
   // считался от жёсткого 132*0.9=119 px — это ширина модуля 600 мм лишь при
@@ -734,22 +745,24 @@ function планSVG(){
     var шпикс=э.ш*k;
     var x = э.ветка===1 ? вX(э.x0) : (S.corner=='left'? вX(0) : вX(L)-560*k);
     var y, гл;
-    if(э.ветка===1){ y=вZ(0); гл=(ряд==='верх'?300:578)*k }
-    else{
-      // БОКОВАЯ ВЕТКА НАЧИНАЕТСЯ ПОСЛЕ УГЛА (публ-61). Раньше она стартовала
-      // с той же строки, что задний ряд: «Духовой шкаф» стоял на одном уровне
-      // с «Мойкой», и на плане читалось, будто они в одном ряду — Костя так и
-      // написал: «мойка с панелью на правой стороне». Угловой модуль занимает
-      // угол и его крыло уходит вниз на свою ширину, поэтому боковой ряд
-      // начинаем ровно ПОСЛЕ этого крыла.
-      // ВНИМАНИЕ: локальная W — это ШИРИНА SVG (число), а каталог ширин —
-      // глобальный W. Внутри функции имя перекрыто, поэтому берём ширину
-      // углового из самого модуля, а не из каталога (иначе NaN).
+    if(э.ветка===1){
+      if(ряд==='верх'){ y=вZ(0)-12-300*k; гл=300*k; }
+      else { y=вZ(0); гл=578*k; }
+    } else {
       var углШ = 900;
       for(var iу=0;iу<S.m1.length;iу++)if(S.m1[iу].t=='corner')углШ=mw(S.m1[iу]);
-      var крылоУгла = (ряд==='верх'?300:углШ)*k;
-      x=(S.corner=='left'? вX(0) : вX(L)-(560+18)*k);
-      y=вZ(0)+крылоУгла+э.x0*k; гл=шпикс; шпикс=(ряд==='верх'?300:578)*k }
+      var крылоУгла = углШ*k;
+      var baseY=вZ(0)+крылоУгла+э.x0*k;
+      if(ряд==='верх'){
+        var глуб=300*k;
+        var xL=(S.corner=='left'? вX(0) : вX(L)-578*k);
+        x=(S.corner=='left')?(xL+578*k+10):(xL-глуб-10);
+        y=baseY; гл=шпикс; шпикс=глуб;
+      } else {
+        x=(S.corner=='left'? вX(0) : вX(L)-578*k);
+        y=baseY; гл=шпикс; шпикс=578*k;
+      }
+    }
     var выбр=(выбрано===э.м);
     var залив=ряд==='верх'?'#e6edf7':(э.м.t==='corner'?'#fde68a':'#f1efe9');
     var s='<g data-мод="'+э.а.indexOf(э.м)+'" data-ветка="'+э.ветка+'" data-ряд="'+(ряд||'низ')+'" '+
@@ -786,27 +799,24 @@ function планSVG(){
         ряд=г.getAttribute('data-ряд');
     var а=ряд==='верх'?(ветка===1?S.up1:S.up2):(ветка===1?S.m1:S.m2);
     if(!а||!а[и])return null;
-    return {и:и,а:а,эл:г,ряд:ряд,ветка:ветка,x0:ev.clientX};
+    return {и:и,а:а,эл:г,ряд:ряд,ветка:ветка,x0:ev.clientX,y0:ev.clientY};
   }
   function начало(ev){
-    // DRAG ОТКЛЮЧЁН (публ-63). Перетаскивание мышью в Плане убрано по решению
-    // заказчика: расстановка — стрелками в списке справа. Обработчики остаются
-    // подключёнными, но жест не начинается: т остаётся null, ход() и конец()
-    // выходят на первой строке. Вернуть — убрать эту строку.
-    return;
     if(!режимПлана||!слойПлана||ev.button!==0)return;
     var о=наСлой(ev);if(!о)return;
     ev.preventDefault();ev.stopPropagation();
-    т={о:о,двигали:false,дx:0};
+    т={о:о,двигали:false,дx:0,дy:0};
     try{слойПлана.setPointerCapture(ev.pointerId)}catch(_){}
   }
   function ход(ev){
     if(!т)return;
     var дx=ev.clientX-т.о.x0;
-    if(!т.двигали&&Math.abs(дx)<5)return;
-    т.двигали=true;т.дx=дx;
+    var дy=ev.clientY-т.о.y0;
+    if(!т.двигали&&Math.hypot(дx,дy)<5)return;
+    т.двигали=true;т.дx=дx;т.дy=дy;
     т.о.эл.style.opacity='0.6';
-    т.о.эл.setAttribute('transform','translate('+дx+' 0)');
+    if(т.о.ветка===2) т.о.эл.setAttribute('transform','translate(0 '+дy+')');
+    else т.о.эл.setAttribute('transform','translate('+дx+' 0)');
     ev.preventDefault();
   }
   function конец(){
@@ -814,28 +824,33 @@ function планSVG(){
     var з=т;т=null;
     з.о.эл.style.opacity='';з.о.эл.removeAttribute('transform');
     if(!з.двигали){
-      // одиночный клик — выбрать модуль и открыть свойства
       выбрано=з.о.а[з.о.и];sync();
-      if(typeof свойства==='function')свойства(з.о.а[з.о.и]);
-      return}
-    // шаг = ширина одного модуля на чертеже (600 мм → ≈132 px)
-    // ШАГ ОТ РЕАЛЬНОЙ ШИРИНЫ (публ-61): ширина модуля в мм × масштаб
-    // чертежа = сколько пикселей он занимает на экране. Протащил на свою
-    // ширину — сдвинулся на одну позицию, при любом размере окна.
+      return;
+    }
     var шМм=з.о.а[з.о.и].w||W[з.о.а[з.о.и].t]||600;
-    var k=+S.k||1e-4;                  // 1e-4: без деления на ноль
-    var шаг=Math.round((з.дx||0)/(шМм*k));
+    var k=+S.k||1e-4;
+    var дельта=(з.о.ветка===2)?(з.дy||0):(з.дx||0);
+    if(з.о.ряд==='верх'){
+      var mm=з.о.а[з.о.и];
+      var lim=(з.о.ветка===2?S.L2:S.L);
+      var cur=(typeof mm.x==='number')?mm.x:0;
+      var nx=cur+дельта/k;
+      nx=upperNoOverlap(з.о.а,mm,nx,mw(mm),lim);
+      commit(function(){mm.x=Math.round(nx/10)*10;});
+      снятьВыбор(); sync();
+      toast('«'+NM[mm.t]+'» передвинут: '+Math.round(nx)+' мм от левой стены.','ok');
+      return;
+    }
+    var шаг=Math.round(дельта/(шМм*k));
     if(!шаг){sync();return}
     var к=Math.max(0,Math.min(з.о.а.length-1,з.о.и+шаг));
     if(к===з.о.и){sync();return}
     var тип=з.о.а[з.о.и].t;
     commit(function(){var м=з.о.а.splice(з.о.и,1)[0];з.о.а.splice(к,0,м)});
     снятьВыбор();
-    sync();   // ПРАВКА 1: в ветке drag не было sync() — SVG не перерисовывался,
-              // смета не пересобиралась, Костя видел «не двигается» и «висит 170 тыс»
-    toast('«'+NM[тип]+'» переставлен на '+(к+1)+'-е место в ряду «'+з.о.ряд+'». Смета пересобрана.','ok');
+    sync();
+    toast('«'+NM[тип]+'» переставлен на '+(к+1)+'-е место в ряду «'+з.о.ряд+'».','ok');
   }
-  // capture-фаза на document: перехватываем раньше канваса и панели
   document.addEventListener('pointerdown',начало,true);
   document.addEventListener('pointermove',ход,true);
   document.addEventListener('pointerup',конец,true);
@@ -913,7 +928,6 @@ function веткаМассива(а){
 function планСхватить(ev){
   // DRAG ОТКЛЮЧЁН (публ-63). Хватание модуля в 3D убрано: перетаскивание мышью
   // не начинается, клик уходит дальше — в выбор модуля и свойства. Вернуть — убрать return.
-  return false;
   var r=R.domElement.getBoundingClientRect();
   var м=new THREE.Vector2(((ev.clientX-r.left)/r.width)*2-1,
                           -((ev.clientY-r.top)/r.height)*2+1);
@@ -960,9 +974,6 @@ function планБросить(){
   var пол=п.ширина/2;
   var цель=(п.цель!==null)?п.цель:(п.гр.position.x);
   var тип=п.мд.м.t;
-  // ПЕРЕНОС В ДРУГУЮ ВЕТКУ: если курсор ушёл в соседнюю ветку — переносим туда.
-  // ВЕРХНИЕ ШКАФЫ не переносим между ветками этим жестом: в списке для этого
-  // есть стрелки ←→, а промах мышью наверху слишком дорог (публ-61).
   var целевая=п.веткаЦели||п.ветка;
   if(S.shape=='l'&&!п.верх&&целевая!==п.ветка){
     var чужая=(п.ветка===1)?S.m2:S.m1;
@@ -975,36 +986,20 @@ function планБросить(){
     toast('«'+NM[тип]+'» перенесён в '+(целевая===2?'боковую':'заднюю')
       +' ветку. Список и смета пересобраны.','ok');
     return}
-  // ПРИЛИПАНИЕ К СТЕНЕ (публ-61). Раньше модуль оставался там, где отпустили:
-  // округляли до 100 мм и всё. Костя бросал в центре комнаты — модуль висел.
-  // Теперь прижимаем к стене/ряду и ставим в ближайшее свободное место.
-  // веткаЦели для текущей ветки = п.ветка (перенос уже отсечён выше)
   var лимТек=(п.ветка===2)?S.L2:S.L;
-  var остальные=п.список.filter(function(_,и){return и!==п.индекс});
-  var ряд=вРядИлиВетку(п, Math.max(-лимТек/2e3, Math.min(лимТек/2e3-п.ширина, цель)), лимТек, п.список, тип);
-  if(ряд.неВлезает){
-    toast('В ряду нет места для «'+NM[тип]+'»: ряд уже занят на '+Math.round(used(п.список)/1e3*1000)
-      +' мм из '+лимТек+' мм. Уберите модуль или увеличьте длину.','warn');
-    rebuild();снятьВыбор();return}
-  // координата в ряд: левый край модуля → центр
-  var прилип=ряд.x;
-  var центр=прилип+пол;
-  // новый индекс: по позиции ЦЕНТРА среди соседей, разложенных от стены
-  var накоп=-лимТек/2e3,новыйИндекс=остальные.length;
-  for(var i=0;i<остальные.length;i++){
-    var ш=(остальные[i].w||W[остальные[i].t]||600)/1e3;
-    if(центр<накоп+ш/2){новыйИндекс=i;break}
-    накоп+=ш}
-  if(новыйИндекс===п.индекс&&ряд.прилип&&Math.abs(прилип-(п.гр.position.x-пол))<.05){
-    // не сдвинулся и уже стоит на месте — просто пересобираем
-    rebuild();снятьВыбор();return}
-  // ДВИГАЕТСЯ ТОЛЬКО ВЫБРАННЫЙ: splice переставляет один элемент, остальные
-  // сохраняют своё место в массиве и пересчитываются от него, а не сдвигаются.
+  var цельC=Math.max(-лимТек/2e3+пол, Math.min(лимТек/2e3-пол, цель));
+  var центр=цельC;
+  var накоп=-лимТек/2e3, новыйИндекс=0;
+  for(var i=0;i<п.список.length;i++){
+    var w=(п.список[i].w||W[п.список[i].t]||600)/1e3;
+    var c=накоп+w/2;
+    if(i!==п.индекс && c < центр - 0.0001) новыйИндекс++;
+    накоп += w;
+  }
+  if(новыйИндекс===п.индекс){rebuild();снятьВыбор();return}
   commit(function(){var м=п.список.splice(п.индекс,1)[0];п.список.splice(новыйИндекс,0,м)});
-  var куда=ряд.кСтене?('прилип к '+ряд.кСтене+' стене'):(ряд.край=='лево'?'встал в ряд слева':'встал в ряд');
-  toast('«'+NM[тип]+'» '+куда+' — '+Math.round(прилип*1000+п.ширина*1000/2)+' мм от левого края, '
-    +Math.round(прилип*1000)+' мм отступ. Остальные модули на месте.','ok')}
-
+  toast('«'+NM[тип]+'» переставлен на '+(новыйИндекс+1)+'-е место. Ряд и смета пересобраны.','ok');
+}
 function rs(){if(!R)return;var w=vp.clientWidth,h=vp.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 function qual(q){if(!R)return;R.setPixelRatio(q=='draft'?1:q=='balance'?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,2));R.shadowMap.enabled=q!='draft';var s=q=='cinema'?2048:1024;key.shadow.mapSize.set(s,s);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}R.shadowMap.needsUpdate=true;rs()}
 var yaw=-.55,pit=.34,dist=6.8,ty=yaw,tp=pit,td=dist,idle=0,drag=null,pts=new Map(),pinch=0;
@@ -1483,6 +1478,136 @@ if(window.THREE){
   else window.addEventListener('resize',rs)
 }else if(!window.THREE)fatal('Three.js не загрузился ни с одного источника (cdnjs, unpkg, jsdelivr). Проверьте интернет и обновите страницу.');
 toast('Эталон -12 готов: угловая и обе ветки как в проде, пустая сцена невозможна — ошибка видна текстом.','ok');
+
+
+// ══ ПАТЧ 68: ВЕРХ ОТДЕЛЬНО И ДВИГАЕТСЯ, СПИСОК НИЗ/ВЕРХ ══
+(function(){
+  if(window.__patch68)return; window.__patch68=true;
+  function secs(){
+    var out=[];
+    if(S.shape=='l'){
+      out.push({name:'НИЗ · ЗАДНЯЯ СТЕНА', list:S.m1, cap:S.L, key:'m1'});
+      out.push({name:'НИЗ · БОКОВАЯ ВЕТКА', list:S.m2, cap:S.L2, key:'m2'});
+      out.push({name:'ВЕРХ · ЗАДНЯЯ СТЕНА', list:S.up1, cap:S.L, key:'up1'});
+      out.push({name:'ВЕРХ · БОКОВАЯ ВЕТКА', list:S.up2, cap:S.L2, key:'up2'});
+    } else {
+      out.push({name:'НИЗ', list:S.m1, cap:S.L, key:'m1'});
+      out.push({name:'ВЕРХ', list:S.up1, cap:S.L, key:'up1'});
+    }
+    return out;
+  }
+  function drawList(){
+    var ml=document.getElementById('mods'); if(!ml)return;
+    var html='';
+    secs().forEach(function(sec){
+      html+='<div class="секция">'+sec.name+' ('+sec.list.length+')</div>';
+      if(!sec.list.length) html+='<div class="free" style="opacity:.65">Пусто - добавьте кнопкой сверху.</div>';
+      sec.list.forEach(function(m,i){
+        var w=m.w||W[m.t]||600;
+        var sh=m.ш||1;
+        html+='<div class="mod" data-key="'+sec.key+'" data-i="'+i+'">'+
+          '<span class="grip">⋮⋮</span><b>'+NM[m.t]+'</b>'+
+          '<select class="mini wsel">'+[400,500,600,700,800,900].map(function(v){return '<option value="'+v+'"'+(v==w?' selected':'')+'>'+v+' мм</option>'}).join('')+'</select>'+
+          '<select class="mini ssel">'+[1,2,3].map(function(v){return '<option value="'+v+'"'+(v==sh?' selected':'')+'>полок '+v+'</option>'}).join('')+'</select>'+
+          '<button class="mv" data-act="left" title="Левее"'+(i==0?' disabled':'')+'>←</button>'+
+          '<button class="mv" data-act="right" title="Правее"'+(i==sec.list.length-1?' disabled':'')+'>→</button>'+
+          '<button class="x" data-act="del" title="Удалить">×</button></div>';
+      });
+    });
+    ml.innerHTML=html;
+    ml.querySelectorAll('.mod').forEach(function(row){
+      var key=row.getAttribute('data-key'), i=+row.getAttribute('data-i');
+      var sec=secs().filter(function(x){return x.key===key})[0]; if(!sec)return;
+      var list=sec.list;
+      var wsel=row.querySelector('.wsel');
+      if(wsel) wsel.onchange=function(e){
+        var nw=+e.target.value, old=(list[i].w||W[list[i].t]||600);
+        if(used(list)-old+nw>sec.cap){
+          toast('Не поместится: ряд станет '+(used(list)-old+nw)+' мм при стене '+sec.cap+' мм.','warn');
+          sync(); return;
+        }
+        commit(function(){list[i].w=nw;});
+      };
+      var ssel=row.querySelector('.ssel');
+      if(ssel) ssel.onchange=function(e){ commit(function(){list[i].ш=+e.target.value;}); };
+      row.querySelectorAll('.mv').forEach(function(btn){
+        btn.onclick=function(){
+          var act=btn.getAttribute('data-act'), idx=+row.getAttribute('data-i');
+          if(key.indexOf('up')===0){
+            var m=list[idx];
+            var cur=(typeof m.x==='number')?m.x:0;
+            var step=(act==='left'?-100:100);
+            var nx=upperNoOverlap(list,m,cur+step,mw(m),sec.cap);
+            commit(function(){m.x=Math.round(nx/10)*10;});
+            return;
+          }
+          if(act=='left'){ if(idx<=0)return; commit(function(){var m=list.splice(idx,1)[0];list.splice(idx-1,0,m);}); }
+          if(act=='right'){ if(idx>=list.length-1)return; commit(function(){var m=list.splice(idx,1)[0];list.splice(idx+1,0,m);}); }
+        };
+      });
+      var xbtn=row.querySelector('.x');
+      if(xbtn) xbtn.onclick=function(){ commit(function(){S.bin.push(list.splice(i,1)[0]);}); };
+    });
+    var fr=document.getElementById('free');
+    if(fr){
+      var s='Свободно НИЗ: '+Math.max(0,S.L-used(S.m1))+' мм';
+      if(S.shape=='l'){ s+=' · бок: '+Math.max(0,S.L2-used(S.m2))+' мм'; }
+      s+=' · ВЕРХ: '+Math.max(0,S.L-used(S.up1))+' мм';
+      if(S.shape=='l'){ s+=' · верх бок: '+Math.max(0,S.L2-used(S.up2))+' мм'; }
+      fr.textContent=s+' - добавляйте модули кнопками сверху.';
+    }
+    var bc=document.getElementById('binCnt'); if(bc) bc.textContent=S.bin.length;
+  }
+  window.drawList68=drawList;
+  var _origSync = sync;
+  sync = function(){
+    try{ _origSync(); }catch(e){ console.warn('origSync',e); }
+    try{ drawList(); }catch(e){ console.warn('drawList',e); }
+  };
+  window.sync = sync;
+  var rst=document.getElementById('reset');
+  if(rst) rst.onclick=function(){
+    commit(function(){ S.m1=[];S.m2=[];S.up1=[];S.up2=[];S.bin=[]; S.L=3000; S.L2=2400; S.shape='straight'; S.leg=1; S.hob=true; S.faucet=true; S.sockets=0; S.apron='none'; });
+    toast('Кухня очищена - собирайте с нуля: +Тумба, +Мойка, +Шкаф верхний.','ok');
+  };
+  setTimeout(function(){ try{ drawList(); if(window.__R) rebuild(); }catch(e){} }, 120);
+})();
+
+
+// ══ ПАТЧ 70: верхние шкафы двигаются свободно по X ══
+function upperNoOverlap(list,self,x,w,lim){
+  x=Math.max(0,Math.min(lim-w,x));
+  var arr=[];
+  (list||[]).forEach(function(o){ if(o===self)return; arr.push({x:(typeof o.x==='number'?o.x:0), w:mw(o)}); });
+  for(var it=0; it<20; it++){
+    var hit=null;
+    for(var i=0;i<arr.length;i++){
+      var o=arr[i];
+      if(x < o.x+o.w-0.001 && x+w > o.x+0.001){hit=o;break;}
+    }
+    if(!hit) break;
+    var right=hit.x+hit.w;
+    var left=hit.x-w;
+    if(right+w<=lim+0.001){x=right;}
+    else if(left>=0){x=left;}
+    else {break;}
+  }
+  return Math.max(0,Math.min(lim-w,x));
+}
+(function(){
+  function norm(list){
+    var cur=0;
+    (list||[]).forEach(function(m){
+      if(typeof m.x!=='number'){m.x=cur;}
+      cur=Math.max(cur, m.x+mw(m));
+    });
+  }
+  setTimeout(function(){
+    norm(S.up1); norm(S.up2);
+    try{ if(window.__R) rebuild(); }catch(e){}
+    try{ sync(); }catch(e){}
+  },0);
+})();
 </script>
 </body>
 </html>
